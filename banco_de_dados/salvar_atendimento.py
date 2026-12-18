@@ -23,3 +23,29 @@ def salvar_atendimento(cliente: str, mensagem: str):
 
     finally:
         banco.close()
+
+def atualizar_classificacao(atendimento_id: int, departamento: str, prioridade: str):
+    banco = SessionLocal()
+
+    try:
+        atendimento = banco.query(Atendimento).filter(
+            Atendimento.id == atendimento_id
+        ).first()
+
+        if atendimento is None:
+            raise ValueError("Atendimento não encontrado.")
+
+        atendimento.departamento = departamento
+        atendimento.prioridade = prioridade
+
+        banco.commit()
+        banco.refresh(atendimento)
+
+        return atendimento
+
+    except Exception:
+        banco.rollback()
+        raise
+
+    finally:
+        banco.close()
