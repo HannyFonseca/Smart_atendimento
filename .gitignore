@@ -1,0 +1,22 @@
+
+# Ambiente virtual Python
+venv/
+.venv/
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Arquivos confidenciais
+.env
+.env.*
+
+# Banco de dados
+*.db
+*.sqlite3
+
+# Configurações do VS Code
+.vscode/
+
+# Logs
+*.log
