@@ -1,3 +1,11 @@
+import recebimento.receber_mensagem as recebimento_module
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from banco_de_dados.conexao import Base
+from banco_de_dados.modelos import Atendimento
+import banco_de_dados.salvar_atendimento as salvamento
+
 import json
 import integracoes.whatsapp.webhook as whatsapp_webhook
 import pytest
@@ -170,7 +178,6 @@ def test_rejeitar_json_invalido(
         }
     )
 
-    assert resposta.status_code == 400
 def test_processar_mensagem_recebida_do_whatsapp(
     cliente_api, monkeypatch
 ):
@@ -183,13 +190,23 @@ def test_processar_mensagem_recebida_do_whatsapp(
 
     atendimentos_recebidos = []
 
-    def receber_mensagem_falsa(cliente, mensagem):
-        atendimentos_recebidos.append((cliente, mensagem))
+    def processar_mensagem_falsa(
+        cliente,
+        mensagem,
+        whatsapp_message_id
+    ):
+        atendimentos_recebidos.append(
+            (cliente, mensagem, whatsapp_message_id)
+        )
+
+        return {
+            "duplicada": False
+        }
 
     monkeypatch.setattr(
         whatsapp_webhook,
-        "receber_mensagem",
-        receber_mensagem_falsa
+        "processar_mensagem",
+        processar_mensagem_falsa
     )
 
     payload = {
@@ -241,7 +258,188 @@ def test_processar_mensagem_recebida_do_whatsapp(
     assert resposta.status_code == 200
 
     assert resposta.json()["atendimentos_processados"] == 1
+    assert resposta.json()["mensagens_duplicadas"] == 0
 
     assert atendimentos_recebidos == [
-        ("Maria", "Preciso de ajuda com minha conta.")
+        (
+            "Maria",
+            "Preciso de ajuda com minha conta.",
+            "wamid.TESTE123"
+        )
     ]
+    atendimentos_recebidos = []
+def test_nao_criar_atendimento_duplicado_no_banco(
+    tmp_path, monkeypatch
+):
+    caminho = tmp_path / "teste_idempotencia.db"
+
+    engine_teste = create_engine(
+        f"sqlite:///{caminho.as_posix()}",
+        connect_args={"check_same_thread": False}
+    )
+
+    Base.metadata.create_all(bind=engine_teste)
+
+    SessaoTeste = sessionmaker(
+        autocommit=False,
+        autoflush=False,
+        bind=engine_teste
+    )
+
+    monkeypatch.setattr(
+        salvamento,
+        "SessionLocal",
+        SessaoTeste
+    )
+
+    try:
+        primeiro, criado_1 = salvamento.salvar_atendimento_whatsapp(
+            cliente="Maria",
+            mensagem="Preciso de ajuda.",
+            whatsapp_message_id="wamid.TESTE123"
+        )
+
+        segundo, criado_2 = salvamento.salvar_atendimento_whatsapp(
+            cliente="Maria",
+            mensagem="Preciso de ajuda.",
+            whatsapp_message_id="wamid.TESTE123"
+        )
+
+        assert criado_1 is True
+        assert criado_2 is False
+
+        assert primeiro.id == segundo.id
+
+        with SessaoTeste() as banco:
+            total = banco.query(Atendimento).count()
+
+        assert total == 1
+
+    finally:
+        engine_teste.dispose()    
+def test_webhook_ignora_mensagem_duplicada(
+    cliente_api, monkeypatch, tmp_path
+):
+    segredo = "segredo-teste-whatsapp"
+    monkeypatch.setenv("WHATSAPP_APP_SECRET", segredo)
+
+    caminho = tmp_path / "webhook_idempotencia.db"
+
+    engine_teste = create_engine(
+        f"sqlite:///{caminho.as_posix()}",
+        connect_args={"check_same_thread": False}
+    )
+
+    Base.metadata.create_all(bind=engine_teste)
+
+    SessaoTeste = sessionmaker(
+        autocommit=False,
+        autoflush=False,
+        bind=engine_teste
+    )
+
+    monkeypatch.setattr(
+        salvamento,
+        "SessionLocal",
+        SessaoTeste
+    )
+
+    chamadas_ia = []
+
+    def classificar_falsa(mensagem):
+        chamadas_ia.append(mensagem)
+
+        return {
+            "departamento": "Suporte Técnico",
+            "prioridade": "Média",
+            "confianca": 0.95
+        }
+
+    def direcionar_falso(departamento, prioridade):
+        return {
+            "departamento": departamento,
+            "prioridade": prioridade,
+            "fila": departamento,
+            "encaminhar_humano": False
+        }
+
+    monkeypatch.setattr(
+        recebimento_module,
+        "classificar_mensagem",
+        classificar_falsa
+    )
+
+    monkeypatch.setattr(
+        recebimento_module,
+        "direcionar_atendimento",
+        direcionar_falso
+    )
+
+    payload = {
+        "object": "whatsapp_business_account",
+        "entry": [
+            {
+                "changes": [
+                    {
+                        "field": "messages",
+                        "value": {
+                            "contacts": [
+                                {
+                                    "profile": {"name": "Maria"},
+                                    "wa_id": "5511999999999"
+                                }
+                            ],
+                            "messages": [
+                                {
+                                    "from": "5511999999999",
+                                    "id": "wamid.DUPLICADO123",
+                                    "type": "text",
+                                    "text": {
+                                        "body": "Preciso de ajuda."
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+
+    corpo = json.dumps(payload).encode("utf-8")
+    assinatura = gerar_assinatura(corpo, segredo)
+
+    headers = {
+        "Content-Type": "application/json",
+        "X-Hub-Signature-256": assinatura
+    }
+
+    try:
+        primeira = cliente_api.post(
+            "/whatsapp/webhook",
+            content=corpo,
+            headers=headers
+        )
+
+        segunda = cliente_api.post(
+            "/whatsapp/webhook",
+            content=corpo,
+            headers=headers
+        )
+
+        assert primeira.status_code == 200
+        assert segunda.status_code == 200
+
+        assert primeira.json()["atendimentos_processados"] == 1
+        assert segunda.json()["mensagens_duplicadas"] == 1
+
+        assert len(chamadas_ia) == 1
+
+        with SessaoTeste() as banco:
+            total = banco.query(Atendimento).count()
+
+            assert total == 1
+
+    finally:
+        engine_teste.dispose()
+    

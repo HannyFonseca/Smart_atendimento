@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 from starlette.concurrency import run_in_threadpool
 
-from recebimento.receber_mensagem import receber_mensagem
+from recebimento.receber_mensagem import processar_mensagem
 
 
 load_dotenv()
@@ -22,8 +22,7 @@ router = APIRouter(
     tags=["WhatsApp"]
 )
 
-
-def extrair_mensagens_texto(payload: dict) -> list[tuple[str, str]]:
+def extrair_mensagens_texto(payload: dict) -> list[tuple[str, str, str]]:
     mensagens_extraidas = []
 
     if payload.get("object") != "whatsapp_business_account":
@@ -62,15 +61,19 @@ def extrair_mensagens_texto(payload: dict) -> list[tuple[str, str]]:
                     continue
 
                 remetente = mensagem.get("from")
+                identificador = mensagem.get("id")
                 texto = mensagem.get("text", {})
+
+                if not isinstance(remetente, str) or not remetente:
+                    continue
+
+                if not isinstance(identificador, str) or not identificador:
+                    continue
 
                 if not isinstance(texto, dict):
                     continue
 
                 conteudo = texto.get("body")
-
-                if not isinstance(remetente, str) or not remetente:
-                    continue
 
                 if not isinstance(conteudo, str) or not conteudo.strip():
                     continue
@@ -93,11 +96,14 @@ def extrair_mensagens_texto(payload: dict) -> list[tuple[str, str]]:
                     nome_cliente = remetente
 
                 mensagens_extraidas.append(
-                    (nome_cliente.strip(), conteudo.strip())
+                    (
+                        nome_cliente.strip(),
+                        conteudo.strip(),
+                        identificador
+                    )
                 )
 
     return mensagens_extraidas
-
 
 @router.get("/webhook", response_class=PlainTextResponse)
 def verificar_webhook(request: Request):
@@ -187,16 +193,22 @@ async def receber_notificacao(request: Request):
     mensagens = extrair_mensagens_texto(payload)
 
     processadas = 0
+    duplicadas = 0
 
     try:
-        for cliente, texto in mensagens:
-            await run_in_threadpool(
-                receber_mensagem,
+        for cliente, texto, identificador in mensagens:
+
+            resultado = await run_in_threadpool(
+                processar_mensagem,
                 cliente,
-                texto
+                texto,
+                identificador
             )
 
-            processadas += 1
+            if resultado.get("duplicada"):
+                duplicadas += 1
+            else:
+                processadas += 1
 
     except Exception:
         logger.exception(
@@ -210,5 +222,6 @@ async def receber_notificacao(request: Request):
 
     return {
         "status": "Evento recebido com sucesso!",
-        "atendimentos_processados": processadas
+        "atendimentos_processados": processadas,
+        "mensagens_duplicadas": duplicadas
     }

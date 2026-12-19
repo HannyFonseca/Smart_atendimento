@@ -1,6 +1,9 @@
 import logging
 import os
 import secrets
+from banco_de_dados import modelos
+from banco_de_dados.conexao import Base, engine
+from banco_de_dados.migracoes import migrar_whatsapp_message_id
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Depends, HTTPException, status
@@ -11,6 +14,11 @@ from recebimento.receber_mensagem import receber_mensagem
 from integracoes.whatsapp.webhook import router as whatsapp_router
 
 load_dotenv()
+# Garante que as tabelas existam antes da migração.
+Base.metadata.create_all(bind=engine)
+
+# Atualiza o banco sem apagar os atendimentos existentes.
+migrar_whatsapp_message_id()
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
