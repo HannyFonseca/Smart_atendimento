@@ -13,6 +13,12 @@ class Atendimento(Base):
 
     whatsapp_message_id = Column(String(255), nullable=True)
 
+    processamento_status = Column(
+        String(20),
+        nullable=False,
+        default="Pendente"
+    )
+
     departamento = Column(String(100), default="Pendente")
     fila = Column(String(100), default="Atendimento Humano")
     prioridade = Column(String(20), default="Pendente")

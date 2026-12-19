@@ -442,4 +442,140 @@ def test_webhook_ignora_mensagem_duplicada(
 
     finally:
         engine_teste.dispose()
+def test_reprocessar_mensagem_apos_falha_da_ia(
+    cliente_api, monkeypatch, tmp_path
+):
+    segredo = "segredo-teste-whatsapp"
+    monkeypatch.setenv("WHATSAPP_APP_SECRET", segredo)
+
+    caminho = tmp_path / "teste_reprocessamento.db"
+
+    engine_teste = create_engine(
+        f"sqlite:///{caminho.as_posix()}",
+        connect_args={"check_same_thread": False}
+    )
+
+    Base.metadata.create_all(bind=engine_teste)
+
+    SessaoTeste = sessionmaker(
+        autocommit=False,
+        autoflush=False,
+        bind=engine_teste
+    )
+
+    monkeypatch.setattr(
+        salvamento,
+        "SessionLocal",
+        SessaoTeste
+    )
+
+    chamadas_ia = []
+
+    def classificar_com_falha(mensagem):
+        chamadas_ia.append(mensagem)
+
+        if len(chamadas_ia) == 1:
+            raise RuntimeError("Falha simulada da Groq")
+
+        return {
+            "departamento": "Suporte Técnico",
+            "prioridade": "Média",
+            "confianca": 0.95
+        }
+
+    def direcionar_falso(departamento, prioridade):
+        return {
+            "departamento": departamento,
+            "prioridade": prioridade,
+            "fila": departamento,
+            "encaminhar_humano": False
+        }
+
+    monkeypatch.setattr(
+        recebimento_module,
+        "classificar_mensagem",
+        classificar_com_falha
+    )
+
+    monkeypatch.setattr(
+        recebimento_module,
+        "direcionar_atendimento",
+        direcionar_falso
+    )
+
+    payload = {
+        "object": "whatsapp_business_account",
+        "entry": [
+            {
+                "changes": [
+                    {
+                        "field": "messages",
+                        "value": {
+                            "contacts": [
+                                {
+                                    "profile": {"name": "Maria"},
+                                    "wa_id": "5511999999999"
+                                }
+                            ],
+                            "messages": [
+                                {
+                                    "from": "5511999999999",
+                                    "id": "wamid.REPROCESSAR123",
+                                    "type": "text",
+                                    "text": {
+                                        "body": "Preciso de ajuda."
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+
+    corpo = json.dumps(payload).encode("utf-8")
+    assinatura = gerar_assinatura(corpo, segredo)
+
+    headers = {
+        "Content-Type": "application/json",
+        "X-Hub-Signature-256": assinatura
+    }
+
+    try:
+        primeira = cliente_api.post(
+            "/whatsapp/webhook",
+            content=corpo,
+            headers=headers
+        )
+
+        assert primeira.status_code == 500
+
+        with SessaoTeste() as banco:
+            atendimento = banco.query(Atendimento).one()
+
+            assert atendimento.processamento_status == "Erro"
+            primeiro_id = atendimento.id
+
+        segunda = cliente_api.post(
+            "/whatsapp/webhook",
+            content=corpo,
+            headers=headers
+        )
+
+        assert segunda.status_code == 200
+        assert segunda.json()["atendimentos_processados"] == 1
+        assert segunda.json()["mensagens_duplicadas"] == 0
+
+        assert len(chamadas_ia) == 2
+
+        with SessaoTeste() as banco:
+            atendimentos = banco.query(Atendimento).all()
+
+            assert len(atendimentos) == 1
+            assert atendimentos[0].id == primeiro_id
+            assert atendimentos[0].processamento_status == "Concluido"
+
+    finally:
+        engine_teste.dispose()
     

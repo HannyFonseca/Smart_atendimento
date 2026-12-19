@@ -67,23 +67,19 @@ def salvar_atendimento_whatsapp(
     banco = SessionLocal()
 
     try:
-        existente = banco.query(Atendimento).filter(
-            Atendimento.whatsapp_message_id == whatsapp_message_id
-        ).first()
-
-        if existente:
-            return existente, False
-
         novo_atendimento = Atendimento(
             cliente=cliente,
             mensagem=mensagem,
-            whatsapp_message_id=whatsapp_message_id
+            whatsapp_message_id=whatsapp_message_id,
+            processamento_status="Pendente"
         )
 
         banco.add(novo_atendimento)
 
         try:
             banco.commit()
+            banco.refresh(novo_atendimento)
+            atendimento_id = novo_atendimento.id
 
         except IntegrityError:
             banco.rollback()
@@ -92,14 +88,74 @@ def salvar_atendimento_whatsapp(
                 Atendimento.whatsapp_message_id == whatsapp_message_id
             ).first()
 
-            if existente:
-                return existente, False
+            if existente is None:
+                raise
 
-            raise
+            atendimento_id = existente.id
 
-        banco.refresh(novo_atendimento)
+        # Permite processar mensagens novas ou que apresentaram erro.
+        resultado = banco.query(Atendimento).filter(
+            Atendimento.id == atendimento_id,
+            Atendimento.processamento_status.in_([
+                "Pendente",
+                "Erro"
+            ])
+        ).update(
+            {
+                "processamento_status": "Processando"
+            },
+            synchronize_session=False
+        )
 
-        return novo_atendimento, True
+        banco.commit()
+
+        atendimento = banco.query(Atendimento).filter(
+            Atendimento.id == atendimento_id
+        ).first()
+
+        if atendimento is None:
+            raise ValueError("Atendimento não encontrado.")
+
+        deve_processar = resultado == 1
+
+        return atendimento, deve_processar
+
+    except Exception:
+        banco.rollback()
+        raise
+
+    finally:
+        banco.close()
+def atualizar_processamento_status(
+    atendimento_id: int,
+    novo_status: str
+):
+    status_permitidos = {
+        "Pendente",
+        "Processando",
+        "Erro",
+        "Concluido"
+    }
+
+    if novo_status not in status_permitidos:
+        raise ValueError("Status de processamento inválido.")
+
+    banco = SessionLocal()
+
+    try:
+        atendimento = banco.query(Atendimento).filter(
+            Atendimento.id == atendimento_id
+        ).first()
+
+        if atendimento is None:
+            raise ValueError("Atendimento não encontrado.")
+
+        atendimento.processamento_status = novo_status
+
+        banco.commit()
+        banco.refresh(atendimento)
+
+        return atendimento
 
     except Exception:
         banco.rollback()

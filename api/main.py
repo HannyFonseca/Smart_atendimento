@@ -3,7 +3,10 @@ import os
 import secrets
 from banco_de_dados import modelos
 from banco_de_dados.conexao import Base, engine
-from banco_de_dados.migracoes import migrar_whatsapp_message_id
+from banco_de_dados.migracoes import (
+    migrar_whatsapp_message_id,
+    migrar_processamento_status
+)
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Depends, HTTPException, status
@@ -19,7 +22,7 @@ Base.metadata.create_all(bind=engine)
 
 # Atualiza o banco sem apagar os atendimentos existentes.
 migrar_whatsapp_message_id()
-
+migrar_processamento_status()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 

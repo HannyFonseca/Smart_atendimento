@@ -1,10 +1,10 @@
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
-
 from banco_de_dados.salvar_atendimento import (
     salvar_atendimento,
     salvar_atendimento_whatsapp,
-    atualizar_classificacao
+    atualizar_classificacao,
+    atualizar_processamento_status
 )
 
 from inteligencia_artificial.classificador import classificar_mensagem
@@ -25,79 +25,77 @@ def processar_mensagem(
     whatsapp_message_id: str | None = None
 ):
     if whatsapp_message_id:
-        atendimento, criado = salvar_atendimento_whatsapp(
+        atendimento, deve_processar = salvar_atendimento_whatsapp(
             cliente=cliente,
             mensagem=mensagem,
             whatsapp_message_id=whatsapp_message_id
         )
+
+        if not deve_processar:
+            return {
+                "status": "Mensagem ja processada ou em processamento.",
+                "id": atendimento.id,
+                "duplicada": True
+            }
+
     else:
         atendimento = salvar_atendimento(
             cliente=cliente,
             mensagem=mensagem
         )
-        criado = True
 
-    # Se a mensagem já existir, não chama a IA novamente.
-    if not criado:
+        atualizar_processamento_status(
+            atendimento.id,
+            "Processando"
+        )
+
+    try:
+        # Classificação pela inteligência artificial.
+        classificacao = classificar_mensagem(mensagem)
+
+        # Direcionamento do atendimento.
+        direcionamento = direcionar_atendimento(
+            departamento=classificacao["departamento"],
+            prioridade=classificacao["prioridade"]
+        )
+
+        # Atualização dos dados do atendimento.
+        atendimento = atualizar_classificacao(
+            atendimento_id=atendimento.id,
+            departamento=direcionamento["departamento"],
+            prioridade=direcionamento["prioridade"],
+            fila=direcionamento["fila"]
+        )
+
+        # Confirma que o processamento terminou.
+        atualizar_processamento_status(
+            atendimento.id,
+            "Concluido"
+        )
+
         return {
-            "status": "Mensagem duplicada ignorada!",
+            "status": "Mensagem recebida e processada!",
             "id": atendimento.id,
-            "duplicada": True
+            "cliente": atendimento.cliente,
+            "mensagem": atendimento.mensagem,
+            "departamento": atendimento.departamento,
+            "prioridade": atendimento.prioridade,
+            "fila": atendimento.fila,
+            "situacao": atendimento.status,
+            "confianca": classificacao["confianca"],
+            "encaminhar_humano": direcionamento["encaminhar_humano"]
         }
 
-    # Classifica a mensagem com inteligência artificial.
-    classificacao = classificar_mensagem(mensagem)
+    except Exception:
+        # Registra a falha para permitir uma nova tentativa.
+        atualizar_processamento_status(
+            atendimento.id,
+            "Erro"
+        )
 
-    # Define o departamento e a fila de destino.
-    direcionamento = direcionar_atendimento(
-        departamento=classificacao["departamento"],
-        prioridade=classificacao["prioridade"]
-    )
-
-    # Atualiza a classificação no banco.
-    atendimento = atualizar_classificacao(
-        atendimento_id=atendimento.id,
-        departamento=direcionamento["departamento"],
-        prioridade=direcionamento["prioridade"],
-        fila=direcionamento["fila"]
-    )
-
-    return {
-        "status": "Mensagem recebida e processada!",
-        "id": atendimento.id,
-        "cliente": atendimento.cliente,
-        "mensagem": atendimento.mensagem,
-        "departamento": atendimento.departamento,
-        "prioridade": atendimento.prioridade,
-        "fila": atendimento.fila,
-        "situacao": atendimento.status,
-        "confianca": classificacao["confianca"],
-        "encaminhar_humano": direcionamento["encaminhar_humano"]
-    }
-
-
+        raise
 def receber_mensagem(cliente: str, mensagem: str):
     return processar_mensagem(
         cliente=cliente,
         mensagem=mensagem
-    )
-def receber_mensagem(cliente: str, mensagem: str):
-    return processar_mensagem(
-        cliente=cliente,
-        mensagem=mensagem
-    )
-
-
-def receber_mensagem(cliente: str, mensagem: str):
-    return processar_mensagem(
-        cliente=cliente,
-        mensagem=mensagem
-    )
-
-@router.post("/mensagens", status_code=201)
-def receber_mensagem_endpoint(dados: MensagemEntrada):
-
-    return processar_mensagem(
-        cliente=dados.cliente,
-        mensagem=dados.mensagem
     )
