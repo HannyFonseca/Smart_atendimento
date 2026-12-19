@@ -63,3 +63,68 @@ def test_criar_atendimento_sem_cliente(cliente_api):
     )
 
     assert resposta.status_code == 422
+    
+@pytest.mark.parametrize("campo", ["cliente", "mensagem"])
+def test_rejeitar_campos_com_apenas_espacos(cliente_api, campo):
+    dados = {
+        "cliente": "Maria",
+        "mensagem": "Preciso de ajuda."
+    }
+
+    dados[campo] = "   "
+
+    resposta = cliente_api.post(
+        "/atendimentos",
+        json=dados
+    )
+
+    assert resposta.status_code == 422
+
+
+def test_rejeitar_cliente_muito_longo(cliente_api):
+    resposta = cliente_api.post(
+        "/atendimentos",
+        json={
+            "cliente": "A" * 101,
+            "mensagem": "Preciso de ajuda."
+        }
+    )
+
+    assert resposta.status_code == 422
+
+
+def test_rejeitar_mensagem_muito_longa(cliente_api):
+    resposta = cliente_api.post(
+        "/atendimentos",
+        json={
+            "cliente": "Maria",
+            "mensagem": "A" * 5001
+        }
+    )
+
+    assert resposta.status_code == 422
+
+
+def test_tratar_erro_no_processamento(cliente_api, monkeypatch):
+
+    def gerar_erro(cliente, mensagem):
+        raise RuntimeError("Erro simulado")
+
+    monkeypatch.setattr(
+        api_main,
+        "receber_mensagem",
+        gerar_erro
+    )
+
+    resposta = cliente_api.post(
+        "/atendimentos",
+        json={
+            "cliente": "Maria",
+            "mensagem": "Preciso de ajuda."
+        }
+    )
+
+    assert resposta.status_code == 500
+    assert resposta.json() == {
+        "detail": "Não foi possível processar o atendimento. Tente novamente mais tarde."
+    }
