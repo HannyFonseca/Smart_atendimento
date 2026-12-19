@@ -187,3 +187,8 @@ A integração com a WhatsApp Cloud API ainda depende da liberação da conta pe
 Projeto pessoal desenvolvido para fins de aprendizado e construção de portfólio, com foco em Python, Inteligência Artificial, automação de processos e desenvolvimento de APIs.
 
 O Smart Atendimento representa a aplicação prática de tecnologias de automação para melhorar a organização e a eficiência dos processos de atendimento ao cliente.
+## 📸 Demonstração visual
+
+### Dashboard do Smart Atendimento
+
+![Dashboard do Smart Atendimento](docs/imagens/dashboard.png)
