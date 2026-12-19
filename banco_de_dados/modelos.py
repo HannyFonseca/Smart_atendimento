@@ -11,6 +11,7 @@ class Atendimento(Base):
     cliente = Column(String(100), nullable=False)
     mensagem = Column(Text, nullable=False)
     departamento = Column(String(100), default="Pendente")
+    fila = Column(String(100), default="Atendimento Humano")
     prioridade = Column(String(20), default="Pendente")
     status = Column(String(30), default="Novo")
     data_criacao = Column(

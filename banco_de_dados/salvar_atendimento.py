@@ -24,7 +24,12 @@ def salvar_atendimento(cliente: str, mensagem: str):
     finally:
         banco.close()
 
-def atualizar_classificacao(atendimento_id: int, departamento: str, prioridade: str):
+def atualizar_classificacao(
+    atendimento_id: int,
+    departamento: str,
+    prioridade: str,
+    fila: str
+):
     banco = SessionLocal()
 
     try:
@@ -37,6 +42,7 @@ def atualizar_classificacao(atendimento_id: int, departamento: str, prioridade: 
 
         atendimento.departamento = departamento
         atendimento.prioridade = prioridade
+        atendimento.fila = fila
 
         banco.commit()
         banco.refresh(atendimento)

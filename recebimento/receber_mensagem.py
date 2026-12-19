@@ -7,6 +7,7 @@ from banco_de_dados.salvar_atendimento import (
     atualizar_classificacao
 )
 from inteligencia_artificial.classificador import classificar_mensagem
+from direcionamento.encaminhamento import direcionar_atendimento
 
 router = APIRouter()
 
@@ -28,13 +29,19 @@ def receber_mensagem(dados: MensagemEntrada):
     # Depois, solicita a classificação à IA.
     classificacao = classificar_mensagem(dados.mensagem)
 
-    # Atualiza o banco somente se a classificação for válida.
-    if not classificacao["encaminhar_humano"]:
-        atendimento = atualizar_classificacao(
-            atendimento_id=atendimento.id,
-            departamento=classificacao["departamento"],
-            prioridade=classificacao["prioridade"]
-        )
+    # Define o departamento e a fila de destino.
+    direcionamento = direcionar_atendimento(
+        departamento=classificacao["departamento"],
+        prioridade=classificacao["prioridade"]
+    )
+
+    # Salva a classificação e a fila no banco.
+    atendimento = atualizar_classificacao(
+        atendimento_id=atendimento.id,
+        departamento=direcionamento["departamento"],
+        prioridade=direcionamento["prioridade"],
+        fila=direcionamento["fila"]
+    )
 
     return {
         "status": "Mensagem recebida e processada!",
@@ -43,7 +50,8 @@ def receber_mensagem(dados: MensagemEntrada):
         "mensagem": atendimento.mensagem,
         "departamento": atendimento.departamento,
         "prioridade": atendimento.prioridade,
+        "fila": atendimento.fila,
         "situacao": atendimento.status,
         "confianca": classificacao["confianca"],
-        "encaminhar_humano": classificacao["encaminhar_humano"]
+        "encaminhar_humano": direcionamento["encaminhar_humano"]
     }
