@@ -5,9 +5,16 @@ import api.main as api_main
 
 
 @pytest.fixture
-def cliente_api():
-    return TestClient(api_main.app)
+def cliente_api(monkeypatch):
+    monkeypatch.setenv(
+        "SMART_ATENDIMENTO_API_KEY",
+        "chave-teste-segura"
+    )
 
+    return TestClient(
+        api_main.app,
+        headers={"X-API-Key": "chave-teste-segura"}
+    )
 
 def test_verificar_api(cliente_api):
     resposta = cliente_api.get("/")
@@ -128,3 +135,28 @@ def test_tratar_erro_no_processamento(cliente_api, monkeypatch):
     assert resposta.json() == {
         "detail": "Não foi possível processar o atendimento. Tente novamente mais tarde."
     }
+def test_rejeitar_requisicao_sem_chave_api(cliente_api):
+    cliente_sem_chave = TestClient(api_main.app)
+
+    resposta = cliente_sem_chave.post(
+        "/atendimentos",
+        json={
+            "cliente": "Maria",
+            "mensagem": "Preciso de ajuda."
+        }
+    )
+
+    assert resposta.status_code == 401
+
+
+def test_rejeitar_chave_api_incorreta(cliente_api):
+    resposta = cliente_api.post(
+        "/atendimentos",
+        headers={"X-API-Key": "chave-incorreta"},
+        json={
+            "cliente": "Maria",
+            "mensagem": "Preciso de ajuda."
+        }
+    )
+
+    assert resposta.status_code == 401

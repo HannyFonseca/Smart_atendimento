@@ -1,13 +1,24 @@
 import logging
+import os
+import secrets
 
-from fastapi import FastAPI, HTTPException, status
+from dotenv import load_dotenv
+from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field, field_validator
 
 from recebimento.receber_mensagem import receber_mensagem
 
 
+load_dotenv()
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+api_key_header = APIKeyHeader(
+    name="X-API-Key",
+    auto_error=False
+)
 
 
 app = FastAPI(
@@ -32,6 +43,27 @@ class MensagemRequest(BaseModel):
         return valor
 
 
+def verificar_chave_api(
+    chave_recebida: str | None = Depends(api_key_header)
+):
+    chave_configurada = os.getenv("SMART_ATENDIMENTO_API_KEY")
+
+    if not chave_configurada:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Autenticação da API não está configurada."
+        )
+
+    if not chave_recebida or not secrets.compare_digest(
+        chave_recebida.encode("utf-8"),
+        chave_configurada.encode("utf-8")
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Chave de API ausente ou inválida."
+        )
+
+
 @app.get("/")
 def verificar_api():
     return {
@@ -41,8 +73,10 @@ def verificar_api():
 
 
 @app.post("/atendimentos")
-def criar_atendimento(dados: MensagemRequest):
-
+def criar_atendimento(
+    dados: MensagemRequest,
+    _: None = Depends(verificar_chave_api)
+):
     try:
         resultado = receber_mensagem(
             dados.cliente,
