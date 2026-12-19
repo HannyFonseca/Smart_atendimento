@@ -8,7 +8,7 @@ from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field, field_validator
 
 from recebimento.receber_mensagem import receber_mensagem
-
+from integracoes.whatsapp.webhook import router as whatsapp_router
 
 load_dotenv()
 
@@ -26,7 +26,7 @@ app = FastAPI(
     description="API de recebimento e direcionamento inteligente de atendimentos",
     version="1.0.0"
 )
-
+app.include_router(whatsapp_router)
 
 class MensagemRequest(BaseModel):
     cliente: str = Field(min_length=1, max_length=100)
