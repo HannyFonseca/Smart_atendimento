@@ -4,3 +4,7 @@ sqlalchemy
 groq
 python-dotenv
 pytest
+streamlit
+pandas
+plotly
+streamlit-autorefresh
