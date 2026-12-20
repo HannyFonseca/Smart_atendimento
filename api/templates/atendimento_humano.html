@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Atendimento | Atendimento Humano</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='/css/dashboard.css') }}">
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- MENU LATERAL -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">S</div>
+
+            <div>
+                <h2>Smart Atendimento</h2>
+                <span>Gestão inteligente</span>
+            </div>
+        </div>
+
+        <div class="menu-section">
+
+            <span class="menu-label">MENU PRINCIPAL</span>
+
+            <a href="/dashboard" class="menu-item">
+                Visão geral
+            </a>
+
+            <a href="/atendimentos" class="menu-item">
+                Atendimentos
+            </a>
+
+            <a href="/atendimento-humano" class="menu-item">
+                Atendimento humano
+            </a>
+
+            <a href="/dashboard#indicadores" class="menu-item">
+                Indicadores
+            </a>
+
+            <a href="/dashboard#historico" class="menu-item">
+                Histórico
+            </a>
+
+        </div>
+
+        <div class="sidebar-footer">
+            <span class="connection-dot"></span>
+            Sistema operacional
+        </div>
+
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <span class="breadcrumb">
+                    Painel / Atendimento humano
+                </span>
+
+                <h1>Atendimento humano</h1>
+            </div>
+
+            <div class="system-status">
+                <span class="connection-dot"></span>
+                Sistema online
+            </div>
+
+        </header>
+
+        <!-- MENSAGENS -->
+        {% if mensagem %}
+        <div class="notice notice-success">
+            {{ mensagem }}
+        </div>
+        {% endif %}
+
+        {% if erro %}
+        <div class="notice notice-error">
+            {{ erro }}
+        </div>
+        {% endif %}
+
+        <!-- INTRODUÇÃO -->
+        <section class="section">
+
+            <div class="section-heading">
+                <h2>Central de atendimento</h2>
+
+                <p>
+                    Gerencie os chamados que precisam de intervenção humana.
+                </p>
+            </div>
+
+        </section>
+
+        <!-- CHAMADOS PENDENTES -->
+        <section class="content-card history-card">
+
+            <div class="card-heading history-heading">
+
+                <div>
+                    <h2>Aguardando atendimento</h2>
+
+                    <p>
+                        {{ total_pendentes }} chamado(s) aguardando um atendente.
+                    </p>
+                </div>
+
+                <span class="queue-badge">
+                    {{ total_pendentes }} pendente(s)
+                </span>
+
+            </div>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Cliente</th>
+                            <th>Mensagem</th>
+                            <th>Prioridade</th>
+                            <th>Data</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for atendimento in pendentes %}
+
+                        <tr>
+
+                            <td>#{{ atendimento.id }}</td>
+
+                            <td class="client-name">
+                                {{ atendimento.cliente }}
+                            </td>
+
+                            <td class="message-cell">
+                                {{ atendimento.mensagem }}
+                            </td>
+
+                            <td>
+                                <span class="priority-badge {{ atendimento.prioridade_classe }}">
+                                    {{ atendimento.prioridade }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ atendimento.data }}
+                            </td>
+
+                            <td>
+
+                                <form
+                                    method="POST"
+                                    action="/atendimento-humano/{{ atendimento.id }}/assumir"
+                                >
+
+                                    <button
+                                        type="submit"
+                                        class="action-button"
+                                    >
+                                        Assumir
+                                    </button>
+
+                                </form>
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="6" class="empty-message">
+                                Não existem chamados aguardando atendimento.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <!-- CHAMADOS EM ANDAMENTO -->
+        <section class="content-card history-card">
+
+            <div class="card-heading history-heading">
+
+                <div>
+                    <h2>Em atendimento</h2>
+
+                    <p>
+                        {{ total_em_atendimento }} chamado(s) em andamento.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Cliente</th>
+                            <th>Mensagem</th>
+                            <th>Prioridade</th>
+                            <th>Data</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for atendimento in em_atendimento %}
+
+                        <tr>
+
+                            <td>#{{ atendimento.id }}</td>
+
+                            <td class="client-name">
+                                {{ atendimento.cliente }}
+                            </td>
+
+                            <td class="message-cell">
+                                {{ atendimento.mensagem }}
+                            </td>
+
+                            <td>
+                                <span class="priority-badge {{ atendimento.prioridade_classe }}">
+                                    {{ atendimento.prioridade }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ atendimento.data }}
+                            </td>
+
+                            <td>
+
+                                <form
+                                    method="POST"
+                                    action="/atendimento-humano/{{ atendimento.id }}/finalizar"
+                                >
+
+                                    <button
+                                        type="submit"
+                                        class="finish-button"
+                                    >
+                                        Finalizar
+                                    </button>
+
+                                </form>
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="6" class="empty-message">
+                                Não existem chamados em atendimento.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <footer class="page-footer">
+            Smart Atendimento · Gestão inteligente de atendimentos
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', path='/js/dashboard.js') }}"></script>
+
+</body>
+</html>

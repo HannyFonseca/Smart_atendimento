@@ -1,0 +1,237 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Atendimento | Atendimentos</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='/css/dashboard.css') }}">
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- MENU LATERAL -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">S</div>
+            <div>
+                <h2>Smart Atendimento</h2>
+                <span>Gestão inteligente</span>
+            </div>
+        </div>
+
+        <div class="menu-section">
+            <span class="menu-label">MENU PRINCIPAL</span>
+
+            <a href="/dashboard" class="menu-item">
+                Visão geral
+            </a>
+
+            <a href="/atendimentos" class="menu-item active">
+                Atendimentos
+            </a>
+
+            <a href="/dashboard#indicadores" class="menu-item">
+                Indicadores
+            </a>
+
+            <a href="/dashboard#historico" class="menu-item">
+                Histórico
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <span class="connection-dot"></span>
+            Sistema operacional
+        </div>
+
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">Painel / Atendimentos</span>
+                <h1>Atendimentos</h1>
+            </div>
+
+            <div class="system-status">
+                <span class="connection-dot"></span>
+                Sistema online
+            </div>
+        </header>
+
+        <!-- INTRODUÇÃO -->
+        <section class="section">
+            <div class="section-heading">
+                <h2>Gerenciamento de solicitações</h2>
+                <p>Consulte e acompanhe os atendimentos registrados.</p>
+            </div>
+
+            <div class="content-card">
+
+                <!-- FILTROS -->
+                <form method="GET" action="/atendimentos" class="filter-form">
+
+                    <div class="filter-group search-group">
+                        <label for="busca">Pesquisar atendimento</label>
+
+                        <input
+                            type="search"
+                            id="busca"
+                            name="busca"
+                            placeholder="Nome do cliente ou mensagem..."
+                            value="{{ busca }}"
+                        >
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="departamento">Departamento</label>
+
+                        <select id="departamento" name="departamento">
+                            <option value="">Todos</option>
+
+                            {% for item in departamentos %}
+                            <option value="{{ item }}"
+                                {% if departamento_selecionado == item %}selected{% endif %}>
+                                {{ item }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="prioridade">Prioridade</label>
+
+                        <select id="prioridade" name="prioridade">
+                            <option value="">Todas</option>
+
+                            {% for item in prioridades_opcoes %}
+                            <option value="{{ item }}"
+                                {% if prioridade_selecionada == item %}selected{% endif %}>
+                                {{ item }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="status">Situação</label>
+
+                        <select id="status" name="status">
+                            <option value="">Todas</option>
+
+                            {% for item in status_opcoes %}
+                            <option value="{{ item }}"
+                                {% if status_selecionado == item %}selected{% endif %}>
+                                {{ item }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-actions">
+                        <button type="submit" class="filter-button">
+                            Filtrar
+                        </button>
+
+                        <a href="/atendimentos" class="clear-button">
+                            Limpar
+                        </a>
+                    </div>
+
+                </form>
+
+            </div>
+        </section>
+
+        <!-- RESULTADOS -->
+        <section class="content-card history-card">
+
+            <div class="card-heading history-heading">
+                <div>
+                    <h2>Lista de atendimentos</h2>
+                    <p>{{ quantidade_atendimentos }} registro(s) encontrado(s).</p>
+                </div>
+            </div>
+
+            <div class="table-container">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Cliente</th>
+                            <th>Mensagem</th>
+                            <th>Departamento</th>
+                            <th>Prioridade</th>
+                            <th>Situação</th>
+                            <th>Data</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for atendimento in atendimentos %}
+                        <tr>
+                            <td>#{{ atendimento.id }}</td>
+
+                            <td class="client-name">
+                                {{ atendimento.cliente }}
+                            </td>
+
+                            <td class="message-cell">
+                                {{ atendimento.mensagem }}
+                            </td>
+
+                            <td>{{ atendimento.departamento }}</td>
+
+                            <td>
+                                <span class="priority-badge {{ atendimento.prioridade_classe }}">
+                                    {{ atendimento.prioridade }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="status-badge {{ atendimento.status_classe }}">
+                                    {{ atendimento.status }}
+                                </span>
+                            </td>
+
+                            <td>{{ atendimento.data }}</td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="empty-message">
+                                Nenhum atendimento encontrado.
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </div>
+
+        </section>
+
+        <footer class="page-footer">
+            Smart Atendimento · Gestão inteligente de atendimentos
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', path='/js/dashboard.js') }}"></script>
+
+</body>
+</html>

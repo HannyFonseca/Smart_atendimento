@@ -1,0 +1,251 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Atendimento | Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='/css/dashboard.css') }}">
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- MENU LATERAL -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <div class="brand-icon">S</div>
+                <div>
+                    <h2>Smart Atendimento</h2>
+                    <span>Gestão inteligente</span>
+                </div>
+            </div>
+
+            <div class="menu-section">
+                <span class="menu-label">MENU PRINCIPAL</span>
+
+                <a href="/dashboard" class="menu-item active">
+                    Visão geral
+                </a>
+
+                <a  href="/atendimentos" class="menu-item">
+                    Atendimentos
+                </a>
+
+                <a href="#indicadores" class="menu-item">
+                    Indicadores
+                </a>
+
+                <a href="#historico" class="menu-item">
+                    Histórico
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <span class="connection-dot"></span>
+                Sistema operacional
+            </div>
+
+        </aside>
+
+        <!-- CONTEÚDO PRINCIPAL -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <span class="breadcrumb">Painel / Visão geral</span>
+                    <h1>Visão geral</h1>
+                </div>
+
+                <div class="system-status">
+                    <span class="connection-dot"></span>
+                    Sistema online
+                </div>
+            </header>
+
+            <!-- INDICADORES -->
+            <section class="section" id="indicadores">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Indicadores gerais</h2>
+                        <p>Acompanhamento dos atendimentos registrados.</p>
+                    </div>
+                </div>
+
+                <div class="metrics-grid">
+
+                    <article class="metric-card">
+                        <span class="metric-label">Total de atendimentos</span>
+                        <strong>{{ total_atendimentos }}</strong>
+                        <span class="metric-description">Registros no sistema</span>
+                    </article>
+
+                    <article class="metric-card">
+                        <span class="metric-label">Novos</span>
+                        <strong>{{ novos }}</strong>
+                        <span class="metric-description">Aguardando atendimento</span>
+                    </article>
+
+                    <article class="metric-card">
+                        <span class="metric-label">Em atendimento</span>
+                        <strong>{{ em_atendimento }}</strong>
+                        <span class="metric-description">Em andamento</span>
+                    </article>
+
+                    <article class="metric-card">
+                        <span class="metric-label">Concluídos</span>
+                        <strong>{{ concluidos }}</strong>
+                        <span class="metric-description">Atendimentos finalizados</span>
+                    </article>
+
+                </div>
+
+            </section>
+
+            <!-- GRÁFICOS E INDICADORES -->
+            <section class="analytics-grid">
+
+                <article class="content-card">
+                    <div class="card-heading">
+                        <div>
+                            <h2>Atendimentos por departamento</h2>
+                            <p>Distribuição das solicitações.</p>
+                        </div>
+                    </div>
+
+                    <div class="chart-list">
+
+                        {% for item in departamentos %}
+                        <div class="chart-item">
+                            <div class="chart-info">
+                                <span>{{ item.nome }}</span>
+                                <strong>{{ item.quantidade }}</strong>
+                            </div>
+
+                            <div class="progress-track">
+                                <div class="progress-fill"
+                                     style="width: {{ item.percentual }}%;">
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <p class="empty-message">
+                            Nenhum departamento registrado.
+                        </p>
+                        {% endfor %}
+
+                    </div>
+                </article>
+
+                <article class="content-card">
+                    <div class="card-heading">
+                        <div>
+                            <h2>Prioridades</h2>
+                            <p>Distribuição por nível de prioridade.</p>
+                        </div>
+                    </div>
+
+                    <div class="priority-list">
+
+                        {% for item in prioridades %}
+                        <div class="priority-item">
+                            <div class="priority-info">
+                                <span class="priority-marker {{ item.classe }}"></span>
+                                <span>{{ item.nome }}</span>
+                            </div>
+                            <strong>{{ item.quantidade }}</strong>
+                        </div>
+                        {% else %}
+                        <p class="empty-message">
+                            Nenhuma prioridade registrada.
+                        </p>
+                        {% endfor %}
+
+                    </div>
+                </article>
+
+            </section>
+
+            <!-- HISTÓRICO -->
+            <section class="content-card history-card" id="historico">
+
+                <div class="card-heading history-heading">
+                    <div>
+                        <h2>Atendimentos recentes</h2>
+                        <p>Últimas solicitações registradas no sistema.</p>
+                    </div>
+
+                    <a href="#atendimentos" class="text-link">
+                        Ver atendimentos
+                    </a>
+                </div>
+
+                <div class="table-container" id="atendimentos">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Cliente</th>
+                                <th>Departamento</th>
+                                <th>Prioridade</th>
+                                <th>Situação</th>
+                                <th>Data</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for atendimento in atendimentos %}
+                            <tr>
+                                <td>#{{ atendimento.id }}</td>
+                                <td class="client-name">
+                                    {{ atendimento.cliente }}
+                                </td>
+                                <td>{{ atendimento.departamento }}</td>
+
+                                <td>
+                                    <span class="priority-badge {{ atendimento.prioridade_classe }}">
+                                        {{ atendimento.prioridade }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="status-badge {{ atendimento.status_classe }}">
+                                        {{ atendimento.status }}
+                                    </span>
+                                </td>
+
+                                <td>{{ atendimento.data }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="empty-message">
+                                    Nenhum atendimento encontrado.
+                                </td>
+                            </tr>
+                            {% endfor %}
+
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </section>
+
+            <footer class="page-footer">
+                Smart Atendimento · Gestão inteligente de atendimentos
+            </footer>
+
+        </main>
+
+    </div>
+   <script src="{{ url_for('static', path='/js/dashboard.js') }}"></script>
+</body>
+</html>
