@@ -598,6 +598,61 @@ def finalizar_chamado(atendimento_id: int):
             status_code=303
         )
 
+# ==========================================
+# DETALHES INDIVIDUAIS DO ATENDIMENTO
+# ==========================================
+
+@app.get("/atendimentos/{atendimento_id}", response_class=HTMLResponse)
+def exibir_detalhes_atendimento(
+    request: Request,
+    atendimento_id: int
+):
+    banco = SessionLocal()
+
+    try:
+        atendimento = banco.query(Atendimento).filter(
+            Atendimento.id == atendimento_id
+        ).first()
+
+        if atendimento is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Atendimento não encontrado."
+            )
+
+        # Formatação da data
+        if atendimento.data_criacao:
+            data_formatada = atendimento.data_criacao.strftime(
+                "%d/%m/%Y às %H:%M"
+            )
+        else:
+            data_formatada = "Não informada"
+
+        # Classe visual do status
+        classes_status = {
+            "Novo": "status-new",
+            "Em atendimento": "status-progress",
+            "Concluído": "status-completed"
+        }
+
+        status_classe = classes_status.get(
+            atendimento.status,
+            ""
+        )
+
+        return templates.TemplateResponse(
+            request=request,
+            name="atendimento_detalhe.html",
+            context={
+                "atendimento": atendimento,
+                "data_formatada": data_formatada,
+                "status_classe": status_classe
+            }
+        )
+
+    finally:
+        banco.close()
+
 @app.post("/atendimentos")
 def criar_atendimento(
     dados: MensagemRequest,

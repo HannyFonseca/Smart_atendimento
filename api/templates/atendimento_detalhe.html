@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Atendimento | Detalhes</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='/css/dashboard.css') }}">
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- MENU LATERAL -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">S</div>
+            <div>
+                <h2>Smart Atendimento</h2>
+                <span>Gestão inteligente</span>
+            </div>
+        </div>
+
+        <div class="menu-section">
+            <span class="menu-label">MENU PRINCIPAL</span>
+
+            <a href="/dashboard" class="menu-item">
+                Visão geral
+            </a>
+
+            <a href="/atendimentos" class="menu-item">
+                Atendimentos
+            </a>
+
+            <a href="/atendimento-humano" class="menu-item">
+                Atendimento humano
+            </a>
+
+            <a href="/dashboard#indicadores" class="menu-item">
+                Indicadores
+            </a>
+
+            <a href="/dashboard#historico" class="menu-item">
+                Histórico
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <span class="connection-dot"></span>
+            Sistema operacional
+        </div>
+
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">
+                    Painel / Atendimentos / Detalhes
+                </span>
+
+                <h1>Detalhes do atendimento</h1>
+            </div>
+
+            <a href="/atendimentos" class="clear-button">
+                Voltar aos atendimentos
+            </a>
+        </header>
+
+        <!-- IDENTIFICAÇÃO -->
+        <section class="section">
+
+            <div class="section-heading">
+                <h2>Atendimento #{{ atendimento.id }}</h2>
+
+                <p>
+                    Informações completas da solicitação recebida.
+                </p>
+            </div>
+
+            <div class="content-card">
+
+                <div class="detail-header">
+                    <div>
+                        <span class="metric-label">Cliente</span>
+                        <h2>{{ atendimento.cliente }}</h2>
+                    </div>
+
+                    <span class="status-badge {{ status_classe }}">
+                        {{ atendimento.status }}
+                    </span>
+                </div>
+
+                <div class="detail-divider"></div>
+
+                <!-- MENSAGEM -->
+                <div class="detail-section">
+                    <h3>Mensagem recebida</h3>
+
+                    <div class="message-content">
+                        {{ atendimento.mensagem }}
+                    </div>
+                </div>
+
+                <div class="detail-divider"></div>
+
+                <!-- INFORMAÇÕES -->
+                <div class="detail-section">
+                    <h3>Informações do atendimento</h3>
+
+                    <div class="detail-grid">
+
+                        <div class="detail-item">
+                            <span>Departamento</span>
+                            <strong>
+                                {{ atendimento.departamento or "Não informado" }}
+                            </strong>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>Fila de direcionamento</span>
+                            <strong>
+                                {{ atendimento.fila or "Não informada" }}
+                            </strong>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>Prioridade</span>
+                            <strong>
+                                {{ atendimento.prioridade or "Não informada" }}
+                            </strong>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>Processamento da IA</span>
+                            <strong>
+                                {{ atendimento.processamento_status or "Não informado" }}
+                            </strong>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>Data de recebimento</span>
+                            <strong>{{ data_formatada }}</strong>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>ID da mensagem WhatsApp</span>
+                            <strong class="break-text">
+                                {{ atendimento.whatsapp_message_id or "Não disponível" }}
+                            </strong>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <footer class="page-footer">
+            Smart Atendimento · Gestão inteligente de atendimentos
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', path='/js/dashboard.js') }}"></script>
+
+</body>
+</html>
