@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Atendimento | Histórico</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='/css/dashboard.css') }}">
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">S</div>
+            <div>
+                <h2>Smart Atendimento</h2>
+                <span>Gestão inteligente</span>
+            </div>
+        </div>
+
+        <div class="menu-section">
+            <span class="menu-label">MENU PRINCIPAL</span>
+
+            <a href="/dashboard" class="menu-item">
+                Visão geral
+            </a>
+
+            <a href="/atendimentos" class="menu-item active">
+                Atendimentos
+            </a>
+
+            <a href="/atendimento-humano" class="menu-item">
+                Atendimento humano
+            </a>
+
+            <a href="/dashboard#indicadores" class="menu-item">
+                Indicadores
+            </a>
+
+            <a href="/dashboard#historico" class="menu-item">
+                Histórico
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <span class="connection-dot"></span>
+            Sistema operacional
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">
+                    Painel / Atendimentos / Histórico
+                </span>
+
+                <h1>Histórico de alterações</h1>
+            </div>
+
+            <a href="/atendimentos/{{ atendimento.id }}"
+               class="clear-button">
+                Voltar aos detalhes
+            </a>
+        </header>
+
+        <section class="section">
+
+            <div class="section-heading">
+                <h2>Atendimento #{{ atendimento.id }}</h2>
+
+                <p>
+                    Registro das modificações realizadas neste atendimento.
+                </p>
+            </div>
+
+            <div class="content-card">
+
+                <div class="detail-header">
+                    <div>
+                        <span class="metric-label">Cliente</span>
+                        <h2>{{ atendimento.cliente }}</h2>
+                    </div>
+
+                    <span class="status-badge {{ status_classe }}">
+                        {{ atendimento.status }}
+                    </span>
+                </div>
+
+                <div class="detail-divider"></div>
+
+                <div class="card-heading">
+                    <div>
+                        <h2>Registro de alterações</h2>
+                        <p>
+                            {{ total_alteracoes }} alteração(ões) registrada(s).
+                        </p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Campo</th>
+                                <th>Valor anterior</th>
+                                <th>Valor novo</th>
+                                <th>Responsável</th>
+                                <th>Data e hora</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for item in historico %}
+                            <tr>
+                                <td class="client-name">
+                                    {{ item.campo }}
+                                </td>
+
+                                <td>
+                                    {{ item.valor_anterior or "Não informado" }}
+                                </td>
+
+                                <td>
+                                    {{ item.valor_novo or "Não informado" }}
+                                </td>
+
+                                <td>
+                                    {{ item.responsavel }}
+                                </td>
+
+                                <td>
+                                    {{ item.data_formatada }}
+                                </td>
+                            </tr>
+
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="empty-message">
+                                    Nenhuma alteração registrada.
+                                </td>
+                            </tr>
+                            {% endfor %}
+
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <footer class="page-footer">
+            Smart Atendimento · Gestão inteligente de atendimentos
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', path='/js/dashboard.js') }}"></script>
+
+</body>
+</html>

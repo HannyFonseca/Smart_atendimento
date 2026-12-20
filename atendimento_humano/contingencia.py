@@ -1,11 +1,11 @@
 
 from banco_de_dados.conexao import SessionLocal
-from banco_de_dados.modelos import Atendimento
+from banco_de_dados.modelos import Atendimento, HistoricoAtendimento
 
 
 def listar_atendimentos_pendentes():
     """
-    Lista os atendimentos que aguardam intervencao humana.
+    Lista os atendimentos que aguardam intervenção humana.
     """
 
     banco = SessionLocal()
@@ -37,8 +37,22 @@ def assumir_atendimento(atendimento_id: int):
         ).first()
 
         if atendimento is None:
-            raise ValueError("Atendimento nao encontrado ou ja assumido.")
+            raise ValueError(
+                "Atendimento não encontrado ou já assumido."
+            )
 
+        # Registra a alteração no histórico
+        banco.add(
+            HistoricoAtendimento(
+                atendimento_id=atendimento.id,
+                campo="status",
+                valor_anterior=atendimento.status,
+                valor_novo="Em atendimento",
+                responsavel="Não identificado"
+            )
+        )
+
+        # Atualiza o status
         atendimento.status = "Em atendimento"
 
         banco.commit()
@@ -53,9 +67,10 @@ def assumir_atendimento(atendimento_id: int):
     finally:
         banco.close()
 
+
 def finalizar_atendimento(atendimento_id: int):
     """
-    Finaliza um chamado que esta em atendimento.
+    Finaliza um chamado que está em atendimento.
     """
 
     banco = SessionLocal()
@@ -68,8 +83,22 @@ def finalizar_atendimento(atendimento_id: int):
         ).first()
 
         if atendimento is None:
-            raise ValueError("Atendimento nao encontrado ou nao esta em atendimento.")
+            raise ValueError(
+                "Atendimento não encontrado ou não está em atendimento."
+            )
 
+        # Registra a alteração no histórico
+        banco.add(
+            HistoricoAtendimento(
+                atendimento_id=atendimento.id,
+                campo="status",
+                valor_anterior=atendimento.status,
+                valor_novo="Concluído",
+                responsavel="Não identificado"
+            )
+        )
+
+        # Atualiza o status
         atendimento.status = "Concluído"
 
         banco.commit()

@@ -7,7 +7,10 @@ from pathlib import Path
 
 from banco_de_dados import modelos
 from banco_de_dados.conexao import Base, engine, SessionLocal
-from banco_de_dados.modelos import Atendimento
+from banco_de_dados.modelos import (
+    Atendimento,
+    HistoricoAtendimento
+)
 from banco_de_dados.migracoes import (
     migrar_whatsapp_message_id,
     migrar_processamento_status
@@ -590,6 +593,8 @@ def abrir_edicao_atendimento(
 # SALVAR ALTERAÇÕES DO ATENDIMENTO
 # ==========================================
 
+
+
 @app.post("/atendimentos/{atendimento_id}/editar")
 def salvar_edicao_atendimento(
     atendimento_id: int,
@@ -643,17 +648,53 @@ def salvar_edicao_atendimento(
                 status_code=303
             )
 
-        # Atualização dos campos
+        # Identifica os campos que serão modificados
+        alteracoes = {
+            "departamento": (
+                atendimento.departamento,
+                departamento
+            ),
+            "fila": (
+                atendimento.fila,
+                fila
+            ),
+            "prioridade": (
+                atendimento.prioridade,
+                prioridade
+            ),
+            "status": (
+                atendimento.status,
+                status
+            )
+        }
+
+        # Registra somente os campos que realmente mudaram
+        for campo, (valor_anterior, valor_novo) in alteracoes.items():
+
+            if valor_anterior != valor_novo:
+
+                registro = HistoricoAtendimento(
+                    atendimento_id=atendimento.id,
+                    campo=campo,
+                    valor_anterior=valor_anterior,
+                    valor_novo=valor_novo,
+                    responsavel="Não identificado"
+                )
+
+                banco.add(registro)
+
+        # Atualiza o atendimento
         atendimento.departamento = departamento
         atendimento.fila = fila
         atendimento.prioridade = prioridade
         atendimento.status = status
 
+        # Salva as alterações e o histórico na mesma transação
         banco.commit()
         banco.refresh(atendimento)
 
         logger.info(
-            "Atendimento %s atualizado com sucesso.",
+            "Atendimento %s atualizado e histórico registrado.",
             atendimento_id
         )
 
@@ -790,6 +831,83 @@ def exibir_detalhes_atendimento(
                 "atendimento": atendimento,
                 "data_formatada": data_formatada,
                 "status_classe": status_classe
+            }
+        )
+
+    finally:
+        banco.close()
+
+# ==========================================
+# HISTÓRICO DE ALTERAÇÕES DO ATENDIMENTO
+# ==========================================
+
+@app.get(
+    "/atendimentos/{atendimento_id}/historico",
+    response_class=HTMLResponse
+)
+def exibir_historico_atendimento(
+    request: Request,
+    atendimento_id: int
+):
+    banco = SessionLocal()
+
+    try:
+        # Busca o atendimento
+        atendimento = banco.query(Atendimento).filter(
+            Atendimento.id == atendimento_id
+        ).first()
+
+        if atendimento is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Atendimento não encontrado."
+            )
+
+        # Busca as alterações registradas
+        registros = banco.query(
+            HistoricoAtendimento
+        ).filter(
+            HistoricoAtendimento.atendimento_id == atendimento_id
+        ).order_by(
+            HistoricoAtendimento.id.desc()
+        ).all()
+
+        historico = []
+
+        for item in registros:
+
+            if item.data_alteracao:
+                data_formatada = item.data_alteracao.strftime(
+                    "%d/%m/%Y às %H:%M:%S"
+                )
+            else:
+                data_formatada = "Não informada"
+
+            historico.append({
+                "campo": item.campo,
+                "valor_anterior": item.valor_anterior,
+                "valor_novo": item.valor_novo,
+                "responsavel": item.responsavel,
+                "data_formatada": data_formatada
+            })
+
+        classes_status = {
+            "Novo": "status-new",
+            "Em atendimento": "status-progress",
+            "Concluído": "status-completed"
+        }
+
+        return templates.TemplateResponse(
+            request=request,
+            name="historico_atendimento.html",
+            context={
+                "atendimento": atendimento,
+                "historico": historico,
+                "total_alteracoes": len(historico),
+                "status_classe": classes_status.get(
+                    atendimento.status,
+                    ""
+                )
             }
         )
 

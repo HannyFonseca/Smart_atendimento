@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, Index
+from sqlalchemy import Column, Integer, String, Text, DateTime, Index, ForeignKey
 from datetime import datetime, timezone
 
 from banco_de_dados.conexao import Base
@@ -35,4 +35,51 @@ class Atendimento(Base):
             "whatsapp_message_id",
             unique=True
         ),
+    )
+
+class HistoricoAtendimento(Base):
+    """
+    Registra as alterações realizadas nos atendimentos.
+    """
+
+    __tablename__ = "historico_atendimentos"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    atendimento_id = Column(
+        Integer,
+        ForeignKey("atendimentos.id"),
+        nullable=False,
+        index=True
+    )
+
+    campo = Column(
+        String(50),
+        nullable=False
+    )
+
+    valor_anterior = Column(
+        Text,
+        nullable=True
+    )
+
+    valor_novo = Column(
+        Text,
+        nullable=True
+    )
+
+    responsavel = Column(
+        String(100),
+        nullable=False,
+        default="Não identificado"
+    )
+
+    data_alteracao = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc)
     )
