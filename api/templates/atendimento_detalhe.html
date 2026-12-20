@@ -70,9 +70,19 @@
                 <h1>Detalhes do atendimento</h1>
             </div>
 
-            <a href="/atendimentos" class="clear-button">
-                Voltar aos atendimentos
-            </a>
+<div class="detail-actions">
+
+    <a href="/atendimentos/{{ atendimento.id }}/editar"
+       class="detail-button">
+        Editar atendimento
+    </a>
+
+    <a href="/atendimentos" class="clear-button">
+        Voltar aos atendimentos
+    </a>
+
+</div>
+
         </header>
 
         <!-- IDENTIFICAÇÃO -->

@@ -20,7 +20,8 @@ from fastapi import (
     Depends,
     HTTPException,
     status,
-    Request
+    Request,
+    Form
 )
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -538,6 +539,148 @@ def pagina_atendimento_humano(
     finally:
         banco.close()
 
+
+# ==========================================
+# ABRIR FORMULÁRIO DE EDIÇÃO
+# ==========================================
+
+@app.get(
+    "/atendimentos/{atendimento_id}/editar",
+    response_class=HTMLResponse
+)
+def abrir_edicao_atendimento(
+    request: Request,
+    atendimento_id: int,
+    erro: str = ""
+):
+    banco = SessionLocal()
+
+    try:
+        atendimento = banco.query(Atendimento).filter(
+            Atendimento.id == atendimento_id
+        ).first()
+
+        if atendimento is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Atendimento não encontrado."
+            )
+
+        mensagem_erro = ""
+
+        if erro == "1":
+            mensagem_erro = (
+                "Confira os campos e os valores informados."
+            )
+
+        return templates.TemplateResponse(
+            request=request,
+            name="atendimento_editar.html",
+            context={
+                "atendimento": atendimento,
+                "erro": mensagem_erro
+            }
+        )
+
+    finally:
+        banco.close()
+
+
+# ==========================================
+# SALVAR ALTERAÇÕES DO ATENDIMENTO
+# ==========================================
+
+@app.post("/atendimentos/{atendimento_id}/editar")
+def salvar_edicao_atendimento(
+    atendimento_id: int,
+    departamento: str = Form(...),
+    fila: str = Form(...),
+    prioridade: str = Form(...),
+    status: str = Form(...)
+):
+    banco = SessionLocal()
+
+    try:
+        atendimento = banco.query(Atendimento).filter(
+            Atendimento.id == atendimento_id
+        ).first()
+
+        if atendimento is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Atendimento não encontrado."
+            )
+
+        # Limpeza dos campos de texto
+        departamento = departamento.strip()
+        fila = fila.strip()
+
+        # Valores permitidos
+        prioridades_validas = {
+            "Alta",
+            "Média",
+            "Baixa",
+            "Pendente"
+        }
+
+        status_validos = {
+            "Novo",
+            "Em atendimento",
+            "Concluído"
+        }
+
+        # Validação dos dados
+        if (
+            not departamento
+            or not fila
+            or len(departamento) > 100
+            or len(fila) > 100
+            or prioridade not in prioridades_validas
+            or status not in status_validos
+        ):
+            return RedirectResponse(
+                url=f"/atendimentos/{atendimento_id}/editar?erro=1",
+                status_code=303
+            )
+
+        # Atualização dos campos
+        atendimento.departamento = departamento
+        atendimento.fila = fila
+        atendimento.prioridade = prioridade
+        atendimento.status = status
+
+        banco.commit()
+        banco.refresh(atendimento)
+
+        logger.info(
+            "Atendimento %s atualizado com sucesso.",
+            atendimento_id
+        )
+
+        return RedirectResponse(
+            url=f"/atendimentos/{atendimento_id}",
+            status_code=303
+        )
+
+    except HTTPException:
+        banco.rollback()
+        raise
+
+    except Exception:
+        banco.rollback()
+
+        logger.exception(
+            "Erro ao atualizar atendimento %s.",
+            atendimento_id
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Não foi possível atualizar o atendimento."
+        ) from None
+
+    finally:
+        banco.close()
 
 # ==========================================
 # ASSUMIR UM ATENDIMENTO

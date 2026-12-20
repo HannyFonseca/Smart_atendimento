@@ -1,0 +1,249 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Atendimento | Editar atendimento</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='/css/dashboard.css') }}">
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- MENU LATERAL -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">S</div>
+            <div>
+                <h2>Smart Atendimento</h2>
+                <span>Gestão inteligente</span>
+            </div>
+        </div>
+
+        <div class="menu-section">
+            <span class="menu-label">MENU PRINCIPAL</span>
+
+            <a href="/dashboard" class="menu-item">
+                Visão geral
+            </a>
+
+            <a href="/atendimentos" class="menu-item active">
+                Atendimentos
+            </a>
+
+            <a href="/atendimento-humano" class="menu-item">
+                Atendimento humano
+            </a>
+
+            <a href="/dashboard#indicadores" class="menu-item">
+                Indicadores
+            </a>
+
+            <a href="/dashboard#historico" class="menu-item">
+                Histórico
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <span class="connection-dot"></span>
+            Sistema operacional
+        </div>
+
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">
+                    Painel / Atendimentos / Editar
+                </span>
+
+                <h1>Editar atendimento</h1>
+            </div>
+
+            <a href="/atendimentos/{{ atendimento.id }}"
+               class="clear-button">
+                Voltar aos detalhes
+            </a>
+        </header>
+
+        <section class="section">
+
+            <div class="section-heading">
+                <h2>Atendimento #{{ atendimento.id }}</h2>
+
+                <p>
+                    Atualize as informações de direcionamento e acompanhamento.
+                </p>
+            </div>
+
+            <div class="content-card">
+
+                <div class="detail-section">
+                    <h3>Identificação do cliente</h3>
+
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <span>Cliente</span>
+                            <strong>{{ atendimento.cliente }}</strong>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>Mensagem original</span>
+                            <strong>{{ atendimento.mensagem }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-divider"></div>
+
+                {% if erro %}
+                <div class="notice notice-error">
+                    {{ erro }}
+                </div>
+                {% endif %}
+
+                <form
+                    method="POST"
+                    action="/atendimentos/{{ atendimento.id }}/editar"
+                    class="edit-form"
+                >
+
+                    <div class="edit-grid">
+
+                        <div class="filter-group">
+                            <label for="departamento">
+                                Departamento responsável
+                            </label>
+
+                            <input
+                                type="text"
+                                id="departamento"
+                                name="departamento"
+                                value="{{ atendimento.departamento or '' }}"
+                                maxlength="100"
+                                required
+                            >
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="fila">
+                                Fila de direcionamento
+                            </label>
+
+                            <input
+                                type="text"
+                                id="fila"
+                                name="fila"
+                                value="{{ atendimento.fila or '' }}"
+                                maxlength="100"
+                                required
+                            >
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="prioridade">
+                                Prioridade
+                            </label>
+
+                            <select
+                                id="prioridade"
+                                name="prioridade"
+                                required
+                            >
+                                <option value="Alta"
+                                    {% if atendimento.prioridade == "Alta" %}selected{% endif %}>
+                                    Alta
+                                </option>
+
+                                <option value="Média"
+                                    {% if atendimento.prioridade == "Média" %}selected{% endif %}>
+                                    Média
+                                </option>
+
+                                <option value="Baixa"
+                                    {% if atendimento.prioridade == "Baixa" %}selected{% endif %}>
+                                    Baixa
+                                </option>
+
+                                <option value="Pendente"
+                                    {% if atendimento.prioridade == "Pendente" %}selected{% endif %}>
+                                    Pendente
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="status">
+                                Situação do atendimento
+                            </label>
+
+                            <select
+                                id="status"
+                                name="status"
+                                required
+                            >
+                                <option value="Novo"
+                                    {% if atendimento.status == "Novo" %}selected{% endif %}>
+                                    Novo
+                                </option>
+
+                                <option value="Em atendimento"
+                                    {% if atendimento.status == "Em atendimento" %}selected{% endif %}>
+                                    Em atendimento
+                                </option>
+
+                                <option value="Concluído"
+                                    {% if atendimento.status == "Concluído" %}selected{% endif %}>
+                                    Concluído
+                                </option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="edit-actions">
+
+                        <a
+                            href="/atendimentos/{{ atendimento.id }}"
+                            class="clear-button"
+                        >
+                            Cancelar
+                        </a>
+
+                        <button
+                            type="submit"
+                            class="filter-button"
+                        >
+                            Salvar alterações
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
+
+        <footer class="page-footer">
+            Smart Atendimento · Gestão inteligente de atendimentos
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', path='/js/dashboard.js') }}"></script>
+
+</body>
+</html>
