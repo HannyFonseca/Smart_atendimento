@@ -1,0 +1,282 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Atendimento | Operadores</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', path='/css/dashboard.css') }}"
+    >
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- MENU LATERAL -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">S</div>
+
+            <div>
+                <h2>Smart Atendimento</h2>
+                <span>Gestão inteligente</span>
+            </div>
+        </div>
+
+        <div class="menu-section">
+
+            <span class="menu-label">MENU PRINCIPAL</span>
+
+            <a href="/dashboard" class="menu-item">
+                Visão geral
+            </a>
+
+            <a href="/atendimentos" class="menu-item">
+                Atendimentos
+            </a>
+
+            <a href="/atendimento-humano" class="menu-item">
+                Atendimento humano
+            </a>
+
+            <a href="/operadores" class="menu-item active">
+                Operadores
+            </a>
+
+        </div>
+
+        <div class="sidebar-footer">
+
+            <div>
+                <span class="connection-dot"></span>
+                Sistema operacional
+            </div>
+
+            <form method="POST" action="/logout">
+
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token }}"
+                >
+
+                <button type="submit" class="clear-button">
+                    Sair do sistema
+                </button>
+
+            </form>
+
+        </div>
+
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <span class="breadcrumb">
+                    Painel / Administração / Operadores
+                </span>
+
+                <h1>Gerenciamento de operadores</h1>
+            </div>
+
+            <div class="system-status">
+                <span class="connection-dot"></span>
+                Administrador: {{ administrador.nome }}
+            </div>
+
+        </header>
+
+        <section class="section">
+
+            <!-- INDICADORES -->
+            <div class="section-heading">
+
+                <h2>Equipe do sistema</h2>
+
+                <p>
+                    Consulte os usuários cadastrados no Smart Atendimento.
+                </p>
+
+            </div>
+
+            <div class="content-card">
+
+                <div class="card-heading">
+
+    <div>
+        <h2>Operadores cadastrados</h2>
+
+        <p>
+            {{ total_operadores }}
+            usuário(s) registrado(s).
+        </p>
+    </div>
+
+    <a href="/operadores/novo" class="detail-button">
+        + Novo operador
+    </a>
+
+</div>
+
+                <!-- TABELA DE OPERADORES -->
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nome</th>
+                                <th>E-mail</th>
+                                <th>Perfil</th>
+                                <th>Situação</th>
+                                <th>Data de cadastro</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for operador in operadores %}
+
+                            <tr>
+
+                                <td>
+                                    #{{ operador.id }}
+                                </td>
+
+                                <td class="client-name">
+                                    {{ operador.nome }}
+                                </td>
+
+                                <td>
+                                    {{ operador.email }}
+                                </td>
+
+                                <td>
+                                    {% if operador.perfil == "administrador" %}
+                                        Administrador
+                                    {% else %}
+                                        Atendente
+                                    {% endif %}
+                                </td>
+
+                                <td>
+
+                                    {% if operador.ativo %}
+                                        <span class="status-badge status-completed">
+                                            Ativo
+                                        </span>
+                                    {% else %}
+                                        <span class="status-badge status-new">
+                                            Inativo
+                                        </span>
+                                    {% endif %}
+
+                                </td>
+
+                                <td>
+                                    {{ operador.data_criacao }}
+                                </td>
+
+<td>
+
+    <a
+        href="/operadores/{{ operador.id }}/editar"
+        class="detail-button"
+    >
+        Editar
+    </a>
+
+    {% if operador.id == administrador.id %}
+
+        <span>Conta atual</span>
+
+    {% else %}
+
+        <form
+            method="POST"
+            action="/operadores/{{ operador.id }}/status"
+        >
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token }}"
+            >
+
+            {% if operador.ativo %}
+
+                <input
+                    type="hidden"
+                    name="acao"
+                    value="desativar"
+                >
+
+                <button type="submit" class="clear-button">
+                    Bloquear
+                </button>
+
+            {% else %}
+
+                <input
+                    type="hidden"
+                    name="acao"
+                    value="ativar"
+                >
+
+                <button type="submit" class="detail-button">
+                    Reativar
+                </button>
+
+            {% endif %}
+
+        </form>
+
+    {% endif %}
+
+</td>
+
+                            </tr>
+
+                            {% else %}
+
+                            <tr>
+                              <td colspan="7" class="empty-message">
+                                    Nenhum operador cadastrado.
+                                </td>
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <footer class="page-footer">
+            Smart Atendimento · Gestão inteligente de atendimentos
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>

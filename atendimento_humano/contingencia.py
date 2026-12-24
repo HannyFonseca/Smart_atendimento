@@ -22,7 +22,10 @@ def listar_atendimentos_pendentes():
         banco.close()
 
 
-def assumir_atendimento(atendimento_id: int):
+def assumir_atendimento(
+    atendimento_id: int,
+    responsavel: str = "Não identificado"
+):
     """
     Permite que um atendente assuma um chamado pendente.
     """
@@ -48,7 +51,7 @@ def assumir_atendimento(atendimento_id: int):
                 campo="status",
                 valor_anterior=atendimento.status,
                 valor_novo="Em atendimento",
-                responsavel="Não identificado"
+                responsavel=responsavel
             )
         )
 
@@ -67,8 +70,10 @@ def assumir_atendimento(atendimento_id: int):
     finally:
         banco.close()
 
-
-def finalizar_atendimento(atendimento_id: int):
+def finalizar_atendimento(
+    atendimento_id: int,
+    responsavel: str = "Não identificado"
+):
     """
     Finaliza um chamado que está em atendimento.
     """

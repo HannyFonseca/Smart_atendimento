@@ -8,3 +8,6 @@ streamlit
 pandas
 plotly
 streamlit-autorefresh
+python-multipart
+itsdangerous
+pwdlib[argon2]

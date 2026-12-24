@@ -1,0 +1,245 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Atendimento | Editar operador</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', path='/css/dashboard.css') }}"
+    >
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- MENU LATERAL -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">S</div>
+
+            <div>
+                <h2>Smart Atendimento</h2>
+                <span>Gestão inteligente</span>
+            </div>
+        </div>
+
+        <div class="menu-section">
+
+            <span class="menu-label">MENU PRINCIPAL</span>
+
+            <a href="/dashboard" class="menu-item">
+                Visão geral
+            </a>
+
+            <a href="/atendimentos" class="menu-item">
+                Atendimentos
+            </a>
+
+            <a href="/atendimento-humano" class="menu-item">
+                Atendimento humano
+            </a>
+
+            <a href="/operadores" class="menu-item active">
+                Operadores
+            </a>
+
+        </div>
+
+        <div class="sidebar-footer">
+
+            <div>
+                <span class="connection-dot"></span>
+                Sistema operacional
+            </div>
+
+            <form method="POST" action="/logout">
+
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token }}"
+                >
+
+                <button type="submit" class="clear-button">
+                    Sair do sistema
+                </button>
+
+            </form>
+
+        </div>
+
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <span class="breadcrumb">
+                    Painel / Operadores / Editar operador
+                </span>
+
+                <h1>Editar operador</h1>
+            </div>
+
+        </header>
+
+        <section class="section">
+
+            <div class="section-heading">
+
+                <h2>Dados do operador</h2>
+
+                <p>
+                    Atualize as informações e as permissões de acesso.
+                </p>
+
+            </div>
+
+            <div class="content-card">
+
+                {% if erro %}
+                <div class="notice notice-error">
+                    {{ erro }}
+                </div>
+                {% endif %}
+
+                <div class="card-heading">
+                    <div>
+                        <h2>Operador #{{ operador.id }}</h2>
+
+                        <p>
+                            Altere os dados cadastrais abaixo.
+                        </p>
+                    </div>
+                </div>
+
+                <form
+                    method="POST"
+                    action="/operadores/{{ operador.id }}/editar"
+                    class="edit-form"
+                >
+
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token }}"
+                    >
+
+                    <div class="edit-grid">
+
+                        <div class="filter-group">
+
+                            <label for="nome">
+                                Nome completo
+                            </label>
+
+                            <input
+                                type="text"
+                                id="nome"
+                                name="nome"
+                                value="{{ operador.nome }}"
+                                maxlength="100"
+                                required
+                            >
+
+                        </div>
+
+                        <div class="filter-group">
+
+                            <label for="email">
+                                E-mail
+                            </label>
+
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                value="{{ operador.email }}"
+                                maxlength="255"
+                                required
+                            >
+
+                        </div>
+
+                        <div class="filter-group">
+
+                            <label for="perfil">
+                                Perfil de acesso
+                            </label>
+
+                            <select
+                                id="perfil"
+                                name="perfil"
+                                required
+                            >
+
+                                <option
+                                    value="atendente"
+                                    {% if operador.perfil == "atendente" %}selected{% endif %}
+                                >
+                                    Atendente
+                                </option>
+
+                                <option
+                                    value="administrador"
+                                    {% if operador.perfil == "administrador" %}selected{% endif %}
+                                >
+                                    Administrador
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    <div class="detail-divider"></div>
+
+                    <div class="notice">
+                        A senha atual será mantida. A alteração de senha
+                        será realizada em uma funcionalidade própria.
+                    </div>
+
+                    <div class="detail-actions">
+
+                        <button
+                            type="submit"
+                            class="detail-button"
+                        >
+                            Salvar alterações
+                        </button>
+
+                        <a
+                            href="/operadores"
+                            class="clear-button"
+                        >
+                            Cancelar
+                        </a>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
+
+        <footer class="page-footer">
+            Smart Atendimento · Gestão inteligente de atendimentos
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>

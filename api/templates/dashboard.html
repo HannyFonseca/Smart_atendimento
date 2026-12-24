@@ -45,11 +45,29 @@
                     Histórico
                 </a>
             </div>
+<div class="sidebar-footer">
 
-            <div class="sidebar-footer">
-                <span class="connection-dot"></span>
-                Sistema operacional
-            </div>
+    <div>
+        <span class="connection-dot"></span>
+        Sistema operacional
+    </div>
+
+    <form method="POST" action="/logout">
+
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="{{ csrf_token }}"
+        >
+
+        <button type="submit" class="clear-button">
+            Sair do sistema
+        </button>
+
+    </form>
+
+</div>
+
 
         </aside>
 

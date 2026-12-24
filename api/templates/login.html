@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Atendimento | Login</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='/css/dashboard.css') }}">
+</head>
+
+<body class="login-page">
+
+    <main class="login-container">
+
+        <section class="login-card">
+
+            <div class="login-brand">
+                <div class="brand-icon">S</div>
+
+                <div>
+                    <h1>Smart Atendimento</h1>
+                    <p>Gestão inteligente de atendimentos</p>
+                </div>
+            </div>
+
+            <div class="login-heading">
+                <h2>Bem-vindo de volta!</h2>
+                <p>Entre com suas credenciais para acessar o sistema.</p>
+            </div>
+
+            {% if erro %}
+                <div class="login-error">
+                    {{ erro }}
+                </div>
+            {% endif %}
+
+            <form method="POST" action="/login" class="login-form">
+
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token }}"
+                >
+
+                <div class="login-field">
+                    <label for="email">E-mail</label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="seu@email.com"
+                        autocomplete="username"
+                        maxlength="255"
+                        required
+                    >
+                </div>
+
+                <div class="login-field">
+                    <label for="senha">Senha</label>
+
+                    <input
+                        type="password"
+                        id="senha"
+                        name="senha"
+                        placeholder="Digite sua senha"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="login-button">
+                    Entrar no sistema
+                </button>
+
+            </form>
+
+            <div class="login-footer">
+                Smart Atendimento · Acesso restrito
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

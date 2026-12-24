@@ -1,0 +1,233 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Atendimento | Novo operador</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', path='/css/dashboard.css') }}"
+    >
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">S</div>
+
+            <div>
+                <h2>Smart Atendimento</h2>
+                <span>Gestão inteligente</span>
+            </div>
+        </div>
+
+        <div class="menu-section">
+            <span class="menu-label">MENU PRINCIPAL</span>
+
+            <a href="/dashboard" class="menu-item">
+                Visão geral
+            </a>
+
+            <a href="/atendimentos" class="menu-item">
+                Atendimentos
+            </a>
+
+            <a href="/atendimento-humano" class="menu-item">
+                Atendimento humano
+            </a>
+
+            <a href="/operadores" class="menu-item active">
+                Operadores
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+
+            <div>
+                <span class="connection-dot"></span>
+                Sistema operacional
+            </div>
+
+            <form method="POST" action="/logout">
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token }}"
+                >
+
+                <button type="submit" class="clear-button">
+                    Sair do sistema
+                </button>
+            </form>
+
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">
+                    Painel / Operadores / Novo operador
+                </span>
+
+                <h1>Cadastrar operador</h1>
+            </div>
+        </header>
+
+        <section class="section">
+
+            <div class="section-heading">
+                <h2>Novo integrante da equipe</h2>
+
+                <p>
+                    Preencha os dados para criar um novo acesso ao sistema.
+                </p>
+            </div>
+
+            <div class="content-card">
+
+                {% if erro %}
+                <div class="notice notice-error">
+                    {{ erro }}
+                </div>
+                {% endif %}
+
+                <form
+                    method="POST"
+                    action="/operadores"
+                    class="edit-form"
+                >
+
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token }}"
+                    >
+
+                    <div class="edit-grid">
+
+                        <div class="filter-group">
+                            <label for="nome">Nome completo</label>
+
+                            <input
+                                type="text"
+                                id="nome"
+                                name="nome"
+                                maxlength="100"
+                                value="{{ dados.nome or '' }}"
+                                placeholder="Digite o nome do operador"
+                                required
+                            >
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="email">E-mail</label>
+
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                maxlength="255"
+                                value="{{ dados.email or '' }}"
+                                placeholder="operador@email.com"
+                                autocomplete="off"
+                                required
+                            >
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="senha">Senha</label>
+
+                            <input
+                                type="password"
+                                id="senha"
+                                name="senha"
+                                minlength="12"
+                                autocomplete="new-password"
+                                placeholder="Mínimo de 12 caracteres"
+                                required
+                            >
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="confirmar_senha">
+                                Confirmar senha
+                            </label>
+
+                            <input
+                                type="password"
+                                id="confirmar_senha"
+                                name="confirmar_senha"
+                                minlength="12"
+                                autocomplete="new-password"
+                                placeholder="Digite a senha novamente"
+                                required
+                            >
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="perfil">Perfil de acesso</label>
+
+                            <select
+                                id="perfil"
+                                name="perfil"
+                                required
+                            >
+                                <option value="atendente">
+                                    Atendente
+                                </option>
+
+                                <option value="administrador">
+                                    Administrador
+                                </option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="detail-divider"></div>
+
+                    <div class="detail-actions">
+
+                        <button
+                            type="submit"
+                            class="detail-button"
+                        >
+                            Cadastrar operador
+                        </button>
+
+                        <a
+                            href="/operadores"
+                            class="clear-button"
+                        >
+                            Cancelar
+                        </a>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
+
+        <footer class="page-footer">
+            Smart Atendimento · Gestão inteligente de atendimentos
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>

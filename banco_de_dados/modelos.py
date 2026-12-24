@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, Index, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, DateTime, Index, ForeignKey, Boolean
 from datetime import datetime, timezone
 
 from banco_de_dados.conexao import Base
@@ -79,6 +79,54 @@ class HistoricoAtendimento(Base):
     )
 
     data_alteracao = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc)
+    )
+
+class Operador(Base):
+    """
+    Armazena os usuários autorizados a acessar o Smart Atendimento.
+    """
+
+    __tablename__ = "operadores"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    nome = Column(
+        String(100),
+        nullable=False
+    )
+
+    email = Column(
+        String(255),
+        nullable=False,
+        unique=True,
+        index=True
+    )
+
+    senha_hash = Column(
+        String(255),
+        nullable=False
+    )
+
+    perfil = Column(
+        String(20),
+        nullable=False,
+        default="atendente"
+    )
+
+    ativo = Column(
+        Boolean,
+        nullable=False,
+        default=True
+    )
+
+    data_criacao = Column(
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc)
